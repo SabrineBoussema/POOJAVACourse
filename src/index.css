@@ -675,3 +675,61 @@ button { font-family: inherit; cursor: pointer; }
 .uml-stereo { font: 600 20px/1.2 var(--sans); }
 .uml-sec { border-top: 2px solid var(--ink-2); padding: 6px 12px; white-space: nowrap; }
 .uml-cap { font-size: 26px; color: var(--ink-2); text-align: center; }
+
+/* Phrase CDC */
+.phrase { display: flex; flex-direction: column; gap: 16px; }
+.phrase-text { margin: 0; font-size: 36px; font-weight: 650; line-height: 1.55; }
+.phrase-text mark { font-weight: 800; padding: 0 4px; border-radius: 4px; }
+.phrase-entity { background: var(--blue-bg); color: var(--blue); }
+.phrase-action { background: var(--accent-bg); color: var(--accent); }
+.phrase-capa { background: var(--green-bg); color: var(--green); }
+.phrase-leg { display: flex; gap: 22px; font-size: 24px; font-weight: 700; flex-wrap: wrap; }
+.phrase-leg span { padding: 6px 14px; border-radius: 8px; }
+.card-entity { border-top-color: var(--blue); }
+.card-abstract { border-top-color: var(--accent); }
+.card-capa { border-top-color: var(--green); }
+
+/* Classer */
+.clsf { display: flex; flex-direction: column; gap: 14px; }
+.clsf-prompt { margin: 0; font-size: 30px; font-weight: 700; }
+.clsf-pool { display: flex; flex-wrap: wrap; gap: 10px; min-height: 52px; }
+.clsf-empty { color: var(--muted); font-size: 24px; }
+.clsf-chip {
+  height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--line); background: #fff;
+  font-size: 24px; font-weight: 700; color: var(--ink);
+}
+.clsf-chip.on { border-color: var(--blue); background: var(--blue-bg); }
+.clsf-chip.ok { border-color: var(--green); background: var(--green-bg); }
+.clsf-chip.ko { border-color: var(--red); background: var(--red-bg); }
+.clsf-bins { display: grid; gap: 14px; }
+.clsf-bin { border: 2px solid var(--line); border-radius: 12px; background: var(--soft); min-height: 140px; padding: 8px; }
+.clsf-bin-h {
+  width: 100%; height: 44px; border: 0; background: var(--ink); color: #fff;
+  border-radius: 8px; font-size: 22px; font-weight: 800;
+}
+.clsf-bin-h:disabled { opacity: .7; }
+.clsf-bin-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.clsf-chip.in { height: 42px; }
+.clsf-mark { margin-left: 8px; }
+.clsf-why { display: flex; flex-direction: column; gap: 2px; font-size: 22px; max-height: 220px; overflow: auto; }
+.clsf-why-row { display: grid; grid-template-columns: 160px 240px 1fr; gap: 10px; padding: 2px 8px; border-radius: 8px; }
+.clsf-why-row.ok { background: var(--green-bg); }
+.clsf-why-row.ko { background: var(--red-bg); }
+
+/* Quiz série */
+.qset-mini { font: 800 22px var(--mono); color: var(--muted); margin-left: 8px; }
+.qset-score { font-size: 32px; }
+
+/* Capacités */
+.caps { display: flex; flex-direction: column; gap: 12px; }
+.caps-cell {
+  width: 100%; height: 40px; border: 0; background: transparent;
+  font: 700 22px var(--sans); color: inherit;
+}
+
+/* Arbre de décision */
+.decide { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.decide-q { padding: 0 20px; font-size: 40px; }
+.decide-btns { display: flex; gap: 18px; }
+.decide-btns .qbtn { min-width: 160px; height: 56px; font-size: 28px; }
+.decide-hint { margin: 0; font-size: 24px; color: var(--muted); text-align: center; }

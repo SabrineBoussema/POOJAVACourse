@@ -889,6 +889,285 @@ function VisMatrixView({ b }: { b: Extract<Block, { k: 'vismatrix' }> }) {
   )
 }
 
+/* ── Phrase colorée (cahier des charges) ─────────────────────────────── */
+function PhraseView({ b }: { b: Extract<Block, { k: 'phrase' }> }) {
+  return (
+    <div className="phrase">
+      <p className="phrase-text">
+        {b.parts.map((p, i) => p.tone
+          ? <mark key={i} className={`phrase-${p.tone}`}>{p.t}</mark>
+          : <React.Fragment key={i}>{p.t}</React.Fragment>)}
+      </p>
+      {b.legend && (
+        <div className="phrase-leg">
+          <span className="phrase-entity">noms → classes</span>
+          <span className="phrase-action">verbes → méthodes</span>
+          <span className="phrase-capa">capacités → interfaces</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Classer des concepts ────────────────────────────────────────────── */
+function ClassifyView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'classify' }>; revealed: boolean; onReveal: () => void }) {
+  const [pick, setPick] = useState<number | null>(null)
+  const [put, setPut] = useState<(number | null)[]>(() => b.items.map(() => null))
+  const [checked, setChecked] = useState(false)
+  const shown = checked || revealed
+  const okAt = (i: number) => {
+    const v = put[i]
+    const it = b.items[i]
+    return v === it.bin || (it.alt !== undefined && v === it.alt)
+  }
+  const reset = () => {
+    setPick(null)
+    setPut(b.items.map(() => null))
+    setChecked(false)
+    if (revealed) onReveal()
+  }
+  const assign = (bin: number) => {
+    if (pick === null || shown) return
+    setPut(prev => prev.map((x, i) => i === pick ? bin : x))
+    setPick(null)
+  }
+  const leftover = b.items.map((it, i) => ({ it, i })).filter((_, i) => put[i] === null)
+  return (
+    <div className="clsf">
+      <p className="clsf-prompt"><Rich text={b.prompt} /></p>
+      <div className="clsf-pool" role="list">
+        {leftover.length === 0 && !shown && <span className="clsf-empty">Tous les concepts sont classés.</span>}
+        {b.items.map((it, i) => put[i] !== null ? null : (
+          <button key={i} role="listitem" className={`clsf-chip ${pick === i ? 'on' : ''}`} onClick={() => setPick(pick === i ? null : i)}>
+            {it.text}
+          </button>
+        ))}
+      </div>
+      <div className="clsf-bins" style={{ gridTemplateColumns: `repeat(${b.bins.length}, minmax(0, 1fr))` }}>
+        {b.bins.map((bin, bi) => (
+          <div key={bi} className="clsf-bin">
+            <button className="clsf-bin-h" disabled={shown || pick === null} onClick={() => assign(bi)}>
+              <Rich text={bin} />
+            </button>
+            <div className="clsf-bin-list">
+              {b.items.map((it, i) => put[i] !== bi ? null : (
+                <button
+                  key={i}
+                  className={`clsf-chip in ${shown ? (okAt(i) ? 'ok' : 'ko') : ''}`}
+                  disabled={shown}
+                  onClick={() => { setPut(prev => prev.map((x, j) => j === i ? null : x)); setPick(i) }}
+                >
+                  {it.text}
+                  {shown && <span className="clsf-mark">{okAt(i) ? '✓' : '✗'}</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="quiz-actions print-hide">
+        <button className="qbtn qbtn-main" disabled={shown || put.some(x => x === null)} onClick={() => setChecked(true)}>Vérifier</button>
+        {!shown && <button className="qbtn" onClick={onReveal}>Correction <kbd>S</kbd></button>}
+        <button className="qbtn" onClick={reset}>Réinitialiser</button>
+      </div>
+      {shown && (
+        <div className="clsf-why">
+          {b.items.map((it, i) => (
+            <div key={i} className={`clsf-why-row ${okAt(i) ? 'ok' : 'ko'}`}>
+              <strong>{it.text}</strong>
+              <span>→ <Rich text={b.bins[it.bin]} /></span>
+              <span><Rich text={it.why} /></span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Série de QCM avec score ─────────────────────────────────────────── */
+function QuizSetView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'quizset' }>; revealed: boolean; onReveal: () => void }) {
+  const [i, setI] = useState(0)
+  const [sel, setSel] = useState<number | null>(null)
+  const [checked, setChecked] = useState(false)
+  const [score, setScore] = useState(0)
+  const [done, setDone] = useState(false)
+  const q = b.items[i]
+  const shown = checked || revealed
+  const letter = (n: number) => String.fromCharCode(65 + n)
+  const reset = () => {
+    setI(0); setSel(null); setChecked(false); setScore(0); setDone(false)
+    if (revealed) onReveal()
+  }
+  const verify = () => {
+    if (sel === null) return
+    setChecked(true)
+    if (sel === q.correct) setScore(s => s + 1)
+  }
+  const next = () => {
+    if (i + 1 >= b.items.length) { setDone(true); return }
+    setI(i + 1); setSel(null); setChecked(false)
+    if (revealed) onReveal()
+  }
+  if (done) {
+    return (
+      <div className="qset">
+        <div className="qset-score box box-retenir">
+          <div className="box-title">Score</div>
+          <div className="box-text">**{score} / {b.items.length}**. Relisez les explications des questions manquées.</div>
+        </div>
+        <div className="quiz-actions print-hide">
+          <button className="qbtn qbtn-main" onClick={reset}>Recommencer</button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="quiz qset">
+      <div className="quiz-q">
+        <span className="quiz-tag">Q{i + 1}/{b.items.length}</span>
+        <span><Rich text={q.question} /></span>
+        <span className="qset-mini">{score} pt</span>
+        <div className="quiz-actions print-hide">
+          <button className="qbtn qbtn-main" disabled={sel === null || shown} onClick={verify}>Vérifier</button>
+          {!shown && <button className="qbtn" onClick={onReveal}>Correction <kbd>S</kbd></button>}
+          {shown && <button className="qbtn qbtn-main" onClick={next}>{i + 1 >= b.items.length ? 'Score' : 'Suivant'}</button>}
+          <button className="qbtn" onClick={reset}>Réinitialiser</button>
+        </div>
+      </div>
+      {q.code && <CodeBlock code={q.code} small />}
+      <div className="quiz-opts" role="radiogroup">
+        {q.options.map((o, n) => {
+          const state = shown ? (n === q.correct ? 'ok' : n === sel ? 'ko' : 'dim') : n === sel ? 'sel' : ''
+          return (
+            <button key={n} role="radio" aria-checked={n === sel} disabled={shown} className={`quiz-opt ${state}`} onClick={() => setSel(n)}>
+              <span className="quiz-letter">{letter(n)}</span>
+              <span className="quiz-text"><Rich text={o} /></span>
+            </button>
+          )
+        })}
+      </div>
+      {shown && (
+        <div className="quiz-feedback one">
+          <div className="box box-retenir">
+            <div className="box-title">Réponse {letter(q.correct)}{sel !== null && (sel === q.correct ? ' · bien vu !' : ` · vous aviez ${letter(sel)}`)}</div>
+            <div className="box-text"><Rich text={q.explication} /></div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ── Matrice capacités → UML ─────────────────────────────────────────── */
+function CapsView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'caps' }>; revealed: boolean; onReveal: () => void }) {
+  const empty = () => b.vehicles.map(v => b.caps.map((_, j) => v.caps.includes(j)))
+  const [grid, setGrid] = useState<boolean[][]>(() => b.vehicles.map(() => b.caps.map(() => false)))
+  const [checked, setChecked] = useState(false)
+  const [umlOn, setUmlOn] = useState(false)
+  const shown = checked || revealed
+  const toggle = (i: number, j: number) => {
+    if (shown) return
+    setGrid(g => g.map((row, r) => r !== i ? row : row.map((c, k) => k === j ? !c : c)))
+  }
+  const reset = () => {
+    setGrid(b.vehicles.map(() => b.caps.map(() => false)))
+    setChecked(false)
+    setUmlOn(false)
+    if (revealed) onReveal()
+  }
+  const expected = empty()
+  const classes: UmlClass[] = [
+    ...b.caps.map((name, j) => ({ id: `c${j}`, name, kind: 'interface' as const, x: 30 + j * 280, y: 0, w: 250 })),
+    ...b.vehicles.map((v, i) => ({ id: `v${i}`, name: v.name, x: 8 + i * 228, y: 160, w: 210 })),
+  ]
+  const src = shown ? expected : grid
+  const links = src.flatMap((row, i) => row.flatMap((on, j) => on ? [{ from: `v${i}`, to: `c${j}`, kind: 'implements' as const }] : []))
+  return (
+    <div className="caps">
+      <table className="tbl tbl-small tbl-marks caps-tbl">
+        <thead>
+          <tr>
+            <th>Moyen</th>
+            {b.caps.map((c, j) => <th key={j}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {b.vehicles.map((v, i) => (
+            <tr key={i}>
+              <td>{v.name}</td>
+              {b.caps.map((_, j) => {
+                const on = src[i][j]
+                const match = grid[i][j] === expected[i][j]
+                return (
+                  <td key={j} className={shown ? (expected[i][j] ? 'mk-yes' : 'mk-no') : on ? 'mk-yes' : ''}>
+                    <button className="caps-cell" disabled={shown} onClick={() => toggle(i, j)} aria-pressed={on}>
+                      {shown ? (expected[i][j] ? (match ? 'Oui' : 'Oui ←') : 'Non') : on ? 'Oui' : '—'}
+                    </button>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="quiz-actions print-hide">
+        <button className="qbtn" disabled={shown} onClick={() => setUmlOn(true)}>Mon diagramme</button>
+        <button className="qbtn qbtn-main" disabled={shown} onClick={() => { setChecked(true); setUmlOn(true) }}>Vérifier</button>
+        {!shown && <button className="qbtn" onClick={onReveal}>Correction <kbd>S</kbd></button>}
+        <button className="qbtn" onClick={reset}>Réinitialiser</button>
+      </div>
+      {(shown || umlOn) && (
+        <UmlView b={{ k: 'uml', width: 1160, height: 280, classes, links, caption: shown ? (b.caption ?? 'Correction : `implements` (pointillés).') : 'Votre sélection (pas encore corrigée).' }} />
+      )}
+    </div>
+  )
+}
+
+/* ── Arbre de décision Oui / Non ─────────────────────────────────────── */
+function DecideView({ b }: { b: Extract<Block, { k: 'decide' }> }) {
+  const [id, setId] = useState(b.start)
+  const [trail, setTrail] = useState<string[]>([b.start])
+  const n = b.nodes[id]
+  const go = (next?: string) => {
+    if (!next) return
+    setId(next)
+    setTrail(t => [...t, next])
+  }
+  const back = () => {
+    if (trail.length < 2) return
+    const t = trail.slice(0, -1)
+    setTrail(t)
+    setId(t[t.length - 1])
+  }
+  const reset = () => { setId(b.start); setTrail([b.start]) }
+  if (!n) return null
+  return (
+    <div className="decide">
+      {n.q && (
+        <>
+          <p className="ask decide-q"><Rich text={n.q} /></p>
+          <div className="decide-btns">
+            <button className="qbtn qbtn-main" onClick={() => go(n.yes)}>Oui</button>
+            <button className="qbtn" onClick={() => go(n.no)}>Non</button>
+          </div>
+        </>
+      )}
+      {n.rec && (
+        <div className="box box-retenir">
+          <div className="box-title">{n.rec}</div>
+          <div className="box-text"><Rich text={n.text ?? ''} /></div>
+        </div>
+      )}
+      <div className="quiz-actions print-hide">
+        <button className="qbtn" disabled={trail.length < 2} onClick={back}>Précédent</button>
+        <button className="qbtn" onClick={reset}>Réinitialiser</button>
+      </div>
+      <p className="decide-hint">Aide à la **décision**, pas un algorithme universel. Plusieurs réponses peuvent convenir.</p>
+    </div>
+  )
+}
+
 const BOX_LABEL = { retenir: 'À retenir', attention: 'Attention', info: 'Remarque', question: 'Question' }
 
 const MARK: Record<string, string> = { Oui: 'yes', 'Oui*': 'yes', Non: 'no' }
@@ -949,15 +1228,25 @@ export function BlockView({ b, revealed, onReveal, step = 0, onStep = () => {} }
       return <PolarView cartesian={b.cartesian} />
     case 'cards':
       return (
-        <div className="cards" style={{ gridTemplateColumns: `repeat(${b.items.length}, minmax(0, 1fr))` }}>
+        <div className="cards" style={{ gridTemplateColumns: `repeat(${b.cols ?? b.items.length}, minmax(0, 1fr))` }}>
           {b.items.map((it, i) => (
-            <div key={i} className="card">
+            <div key={i} className={`card ${it.tone ? `card-${it.tone}` : ''}`}>
               <div className="card-head"><span className="card-n">{i + 1}</span><Rich text={it.title} /></div>
-              <div className="card-text"><Rich text={it.text} /></div>
+              {it.text && <div className="card-text"><Rich text={it.text} /></div>}
             </div>
           ))}
         </div>
       )
+    case 'phrase':
+      return <PhraseView b={b} />
+    case 'classify':
+      return <ClassifyView b={b} revealed={revealed} onReveal={onReveal} />
+    case 'quizset':
+      return <QuizSetView b={b} revealed={revealed} onReveal={onReveal} />
+    case 'caps':
+      return <CapsView b={b} revealed={revealed} onReveal={onReveal} />
+    case 'decide':
+      return <DecideView b={b} />
     case 'qa':
       return <QaView b={b} revealed={revealed} onReveal={onReveal} />
     case 'ask':

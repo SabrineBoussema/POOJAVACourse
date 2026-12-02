@@ -1,5 +1,6 @@
 import type { Slide } from './types'
 import { H3_WHY, H3_SYNTAX, H3_UMLCODE, H3_CTOR, H3_MEM, H3_POLY, H3_ISA } from './heritage'
+import { H3_CONCEVOIR } from './concevoir'
 
 /* ════════════════════════════════════════════════════════════════════
    CHAPITRE 3 — Héritage, classes abstraites et interfaces
@@ -18,6 +19,7 @@ export const CH3: Slide[] = [
       '`protected` et `final`',
       '**Classes abstraites**',
       '**Interfaces** : `implements`, `Comparable`',
+      '**Concevoir** : classe, abstraite, interface',
     ],
   },
 
@@ -1624,9 +1626,11 @@ class Test implements InterfaceA, InterfaceB {
     ],
   },
 
-  /* ── 9. Règles ──────────────────────────────────────────────────── */
+  ...H3_CONCEVOIR,
+
+  /* ── 10. Règles ─────────────────────────────────────────────────── */
   {
-    kind: 'content', chapter: C, section: '9. Bonnes pratiques', title: '**Héritage** ou **délégation** ?',
+    kind: 'content', chapter: C, section: '10. Bonnes pratiques', title: '**Héritage** ou **délégation** ?',
     blocks: [
       { k: 'p', text: 'Pour écrire `C2` en réutilisant une classe `C1` existante, deux moyens :' },
       {
@@ -1660,7 +1664,7 @@ class C2 extends C1 {
   },
   ...H3_ISA,
   {
-    kind: 'content', chapter: C, section: '9. Bonnes pratiques', title: 'Le bon réflexe',
+    kind: 'content', chapter: C, section: '10. Bonnes pratiques', title: 'Le bon réflexe',
     blocks: [
       {
         k: 'box', tone: 'retenir', title: 'Conseil',
@@ -1694,6 +1698,7 @@ class C2 extends C1 {
               '**Type statique** (déclaré, connu à la compilation) ≠ **type dynamique** (réel, connu à l\'exécution).',
               '**Classe abstraite** : non instanciable, méthodes sans corps à écrire dans les filles.',
               '**Interface** = contrat ; une classe peut en **implémenter plusieurs**.',
+              '**Concevoir** : classe = entité ; abstraite = famille sans `new` ; interface = **contrat**.',
             ],
           }],
         },

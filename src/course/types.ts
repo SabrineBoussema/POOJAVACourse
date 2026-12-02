@@ -31,8 +31,33 @@ export type Block =
   | { k: 'tree'; title?: string; tone?: 'ok' | 'ko'; nodes: { name: string; depth: number; note?: string; bad?: boolean }[] }
   /** Schéma d'un point en coordonnées polaires (`cartesian` : ajoute les projections x, y). */
   | { k: 'polar'; cartesian?: boolean }
-  /** Cartes de synthèse numérotées */
-  | { k: 'cards'; items: { title: string; text: string }[] }
+  /** Cartes de synthèse numérotées. `cols` : nombre de colonnes (défaut = nombre de cartes). */
+  | { k: 'cards'; items: { title: string; text?: string; tone?: 'entity' | 'abstract' | 'capa' }[]; cols?: number }
+  /** Phrase de cahier des charges : mots colorés (entité / action / capacité). */
+  | { k: 'phrase'; parts: { t: string; tone?: 'entity' | 'action' | 'capa' }[]; legend?: boolean }
+  /** Classer des concepts dans des bacs (clic, pas glisser-déposer : lisible en amphi). */
+  | {
+      k: 'classify'; prompt: string
+      bins: string[]
+      items: { text: string; bin: number; alt?: number; why: string }[]
+    }
+  /** Série de QCM avec score, Vérifier, question suivante, recommencer. */
+  | {
+      k: 'quizset'
+      items: { question: string; options: string[]; correct: number; explication: string; code?: string }[]
+    }
+  /** Matrice capacités × moyens : cases cliquables, diagramme UML reconstruit. */
+  | {
+      k: 'caps'
+      vehicles: { name: string; caps: number[] }[]
+      caps: string[]
+      caption?: string
+    }
+  /** Arbre de décision Oui / Non (aide, pas algorithme). `start` = id du nœud. */
+  | {
+      k: 'decide'; start: string
+      nodes: Record<string, { q?: string; rec?: string; text?: string; yes?: string; no?: string }>
+    }
   /** Questions de vérification : la correction s'affiche au clic ou avec la touche S. */
   | { k: 'qa'; items: { q: string; a: string }[] }
   /** Question orale : contenu visible, réponse révélée par bouton ou touche S (prédiction, compile ?, comparaison). */

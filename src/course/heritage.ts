@@ -461,7 +461,7 @@ System.out.println(e2.getAge());`,
 /** Fin du chapitre : classification est-un / a-un. */
 export const H3_ISA: Slide[] = [
   {
-    kind: 'content', chapter: C, section: '9. Bonnes pratiques', title: '**EST UN** ou **A UN** ?',
+    kind: 'content', chapter: C, section: '10. Bonnes pratiques', title: '**EST UN** ou **A UN** ?',
     blocks: [{
       k: 'steps', items: [
         {
