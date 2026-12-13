@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject, TouchEvent } from 'react'
 import { SLIDES, CHAPTERS, plainTitle } from './course/slides'
-import { SlideView, Rich, stepCount } from './course/ui'
+import { SlideView, Rich, stepCount, printPageCount } from './course/ui'
 import type { Slide } from './course/types'
 
 const STAGE_W = 1920
@@ -106,13 +106,45 @@ export default function App() {
     else document.documentElement.requestFullscreen?.().catch(() => {})
   }, [])
 
+  const printPages = useMemo(
+    () => SLIDES.reduce((n, s) => n + printPageCount(s), 0),
+    [],
+  )
+
   const printAll = useCallback(() => {
+    if (printing) return
     setPrinting(true)
-    setTimeout(() => {
+  }, [printing])
+
+  useEffect(() => {
+    if (!printing) return
+    const prevTitle = document.title
+    document.title = 'POO-Java-cours'
+    let cancelled = false
+    const finish = () => {
+      if (cancelled) return
+      cancelled = true
+      document.title = prevTitle
+      window.setTimeout(() => setPrinting(false), 250)
+    }
+    const run = async () => {
+      try { await document.fonts.ready } catch { /* ignore */ }
+      await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+      const n = document.querySelectorAll('.print-page').length
+      await new Promise(r => setTimeout(r, Math.min(6000, 200 + n * 6)))
+      if (cancelled) return
       window.print()
-      setPrinting(false)
-    }, 300)
-  }, [])
+    }
+    run()
+    window.addEventListener('afterprint', finish)
+    const safety = window.setTimeout(finish, 180000)
+    return () => {
+      cancelled = true
+      document.title = prevTitle
+      window.clearTimeout(safety)
+      window.removeEventListener('afterprint', finish)
+    }
+  }, [printing])
 
   // Clavier
   useEffect(() => {
@@ -190,7 +222,9 @@ export default function App() {
         <div className="nav-tools">
           <button className="nav-tool" onClick={() => setOverview(true)} title="Plan (touche O)">Plan</button>
           <button className="nav-tool" onClick={toggleFullscreen} title="Plein écran (touche F)">Plein écran</button>
-          <button className="nav-tool" onClick={printAll} title="Imprimer / enregistrer en PDF">PDF</button>
+          <button className="nav-tool" onClick={printAll} disabled={printing} title="Imprimer / enregistrer en PDF">
+            {printing ? 'PDF…' : 'PDF'}
+          </button>
         </div>
         <div className="nav-progress" style={{ width: `${((current + 1) / total) * 100}%` }} />
       </nav>
@@ -234,13 +268,19 @@ export default function App() {
       )}
 
       {printing && (
-        <div className="print-root">
-          {SLIDES.flatMap((s, i) => Array.from({ length: stepCount(s) }, (_, k) => (
-            <div className="print-page" key={`${i}-${k}`}>
-              <SlideView slide={s} index={i} total={total} revealed onReveal={() => {}} step={k} />
-            </div>
-          )))}
-        </div>
+        <>
+          <div className="print-banner print-hide" role="status">
+            Préparation du PDF ({printPages} pages)… Dans la boîte de dialogue, choisissez
+            <strong> Enregistrer au format PDF</strong>. Ne fermez pas l’onglet.
+          </div>
+          <div className="print-root">
+            {SLIDES.flatMap((s, i) => Array.from({ length: printPageCount(s) }, (_, k) => (
+              <div className="print-page" key={`${i}-${k}`}>
+                <SlideView slide={s} index={i} total={total} revealed onReveal={() => {}} step={k} />
+              </div>
+            )))}
+          </div>
+        </>
       )}
     </div>
   )

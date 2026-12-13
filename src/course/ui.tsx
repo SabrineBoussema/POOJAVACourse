@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { hi } from '../syntaxHighlight'
 import type { Block, Bullet, MemObj, MemVar, Slide, UmlClass } from './types'
 import { chapterLabel } from './slides'
@@ -912,9 +912,12 @@ function PhraseView({ b }: { b: Extract<Block, { k: 'phrase' }> }) {
 /* ── Classer des concepts ────────────────────────────────────────────── */
 function ClassifyView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'classify' }>; revealed: boolean; onReveal: () => void }) {
   const [pick, setPick] = useState<number | null>(null)
-  const [put, setPut] = useState<(number | null)[]>(() => b.items.map(() => null))
+  const [put, setPut] = useState<(number | null)[]>(() => revealed ? b.items.map(it => it.bin) : b.items.map(() => null))
   const [checked, setChecked] = useState(false)
   const shown = checked || revealed
+  useEffect(() => {
+    if (revealed) setPut(b.items.map(it => it.bin))
+  }, [revealed, b.items])
   const okAt = (i: number) => {
     const v = put[i]
     const it = b.items[i]
@@ -986,13 +989,14 @@ function ClassifyView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'class
 }
 
 /* ── Série de QCM avec score ─────────────────────────────────────────── */
-function QuizSetView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'quizset' }>; revealed: boolean; onReveal: () => void }) {
+function QuizSetView({ b, revealed, onReveal, step = 0 }: { b: Extract<Block, { k: 'quizset' }>; revealed: boolean; onReveal: () => void; step?: number }) {
   const [i, setI] = useState(0)
   const [sel, setSel] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
   const [score, setScore] = useState(0)
   const [done, setDone] = useState(false)
-  const q = b.items[i]
+  const idx = revealed ? Math.max(0, Math.min(step, b.items.length - 1)) : i
+  const q = b.items[idx]
   const shown = checked || revealed
   const letter = (n: number) => String.fromCharCode(65 + n)
   const reset = () => {
@@ -1025,13 +1029,13 @@ function QuizSetView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'quizse
   return (
     <div className="quiz qset">
       <div className="quiz-q">
-        <span className="quiz-tag">Q{i + 1}/{b.items.length}</span>
+        <span className="quiz-tag">Q{idx + 1}/{b.items.length}</span>
         <span><Rich text={q.question} /></span>
         <span className="qset-mini">{score} pt</span>
         <div className="quiz-actions print-hide">
           <button className="qbtn qbtn-main" disabled={sel === null || shown} onClick={verify}>Vérifier</button>
           {!shown && <button className="qbtn" onClick={onReveal}>Correction <kbd>S</kbd></button>}
-          {shown && <button className="qbtn qbtn-main" onClick={next}>{i + 1 >= b.items.length ? 'Score' : 'Suivant'}</button>}
+          {shown && !revealed && <button className="qbtn qbtn-main" onClick={next}>{i + 1 >= b.items.length ? 'Score' : 'Suivant'}</button>}
           <button className="qbtn" onClick={reset}>Réinitialiser</button>
         </div>
       </div>
@@ -1125,10 +1129,11 @@ function CapsView({ b, revealed, onReveal }: { b: Extract<Block, { k: 'caps' }>;
 }
 
 /* ── Arbre de décision Oui / Non ─────────────────────────────────────── */
-function DecideView({ b }: { b: Extract<Block, { k: 'decide' }> }) {
+function DecideView({ b, revealed }: { b: Extract<Block, { k: 'decide' }>; revealed?: boolean }) {
   const [id, setId] = useState(b.start)
   const [trail, setTrail] = useState<string[]>([b.start])
   const n = b.nodes[id]
+  const recs = Object.values(b.nodes).filter(x => x.rec)
   const go = (next?: string) => {
     if (!next) return
     setId(next)
@@ -1142,6 +1147,21 @@ function DecideView({ b }: { b: Extract<Block, { k: 'decide' }> }) {
   }
   const reset = () => { setId(b.start); setTrail([b.start]) }
   if (!n) return null
+  if (revealed) {
+    return (
+      <div className="decide decide-print">
+        <div className="cards" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+          {recs.map((r, i) => (
+            <div key={i} className="card">
+              <div className="card-head"><span className="card-n">{i + 1}</span><Rich text={r.rec ?? ''} /></div>
+              {r.text && <div className="card-text"><Rich text={r.text} /></div>}
+            </div>
+          ))}
+        </div>
+        <p className="decide-hint">Aide à la **décision**, pas un algorithme universel.</p>
+      </div>
+    )
+  }
   return (
     <div className="decide">
       {n.q && (
@@ -1242,11 +1262,11 @@ export function BlockView({ b, revealed, onReveal, step = 0, onStep = () => {} }
     case 'classify':
       return <ClassifyView b={b} revealed={revealed} onReveal={onReveal} />
     case 'quizset':
-      return <QuizSetView b={b} revealed={revealed} onReveal={onReveal} />
+      return <QuizSetView b={b} revealed={revealed} onReveal={onReveal} step={step} />
     case 'caps':
       return <CapsView b={b} revealed={revealed} onReveal={onReveal} />
     case 'decide':
-      return <DecideView b={b} />
+      return <DecideView b={b} revealed={revealed} />
     case 'qa':
       return <QaView b={b} revealed={revealed} onReveal={onReveal} />
     case 'ask':
@@ -1335,6 +1355,14 @@ export function stepCount(slide: Slide): number {
   if (slide.kind !== 'content') return 1
   const s = slide.blocks.find(b => b.k === 'steps')
   return s && s.k === 'steps' ? s.items.length : 1
+}
+
+/** Pages PDF : une par étape, et une par question d'une série `quizset`. */
+export function printPageCount(slide: Slide): number {
+  if (slide.kind !== 'content') return 1
+  const q = slide.blocks.find(b => b.k === 'quizset')
+  if (q && q.k === 'quizset') return Math.max(1, q.items.length)
+  return stepCount(slide)
 }
 
 export function SlideView({ slide, index, total, revealed, onReveal, step = 0, onStep = () => {} }: {

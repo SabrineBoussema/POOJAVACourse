@@ -373,13 +373,26 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ── Impression / PDF ──────────────────────────────────────────────── */
 .print-root { display: none; }
+.print-banner {
+  position: fixed; z-index: 80; left: 16px; right: 16px; bottom: 70px;
+  padding: 14px 22px; border-radius: 10px;
+  background: var(--ink); color: #fff; font-size: 18px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .25);
+}
+.print-banner strong { color: #fdba74; }
 @media print {
-  @page { size: 1920px 1080px; margin: 0; }
-  html, body, #root { height: auto; overflow: visible; background: #fff; }
-  .stage-wrap, .navbar, .overview, .notes-panel { display: none !important; }
-  .shell { height: auto; display: block; }
-  .print-root { display: block; }
-  .print-page { width: 1920px; height: 1080px; page-break-after: always; break-after: page; overflow: hidden; }
+  @page { size: 16in 9in; margin: 0; }
+  html, body, #root { height: auto !important; overflow: visible !important; background: #fff; }
+  .stage-wrap, .navbar, .overview, .notes-panel, .print-banner { display: none !important; }
+  .shell { height: auto; display: block; overflow: visible; }
+  .print-root { display: block !important; }
+  .print-page {
+    width: 1920px; height: 1080px;
+    page-break-after: always; break-after: page;
+    page-break-inside: avoid; break-inside: avoid;
+    overflow: hidden;
+  }
+  .print-page:last-child { page-break-after: auto; break-after: auto; }
   .print-hide { display: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -733,3 +746,5 @@ button { font-family: inherit; cursor: pointer; }
 .decide-btns { display: flex; gap: 18px; }
 .decide-btns .qbtn { min-width: 160px; height: 56px; font-size: 28px; }
 .decide-hint { margin: 0; font-size: 24px; color: var(--muted); text-align: center; }
+.decide-print { align-items: stretch; width: 100%; }
+.decide-print .cards { width: 100%; }
